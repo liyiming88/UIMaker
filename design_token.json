@@ -1,0 +1,52 @@
+{
+    "color": {
+        "primary": {
+            "value": "#004B87",
+            "type": "color",
+            "description": "Main brand color. Used for primary actions, active states, and key highlights."
+        },
+        "background": {
+            "page": {
+                "value": "#F2F4F8",
+                "type": "color",
+                "description": "Global page background color. Provides a neutral foundation."
+            }
+        }
+    },
+    "fontFamily": {
+        "display": {
+            "value": "'Spline Sans', sans-serif",
+            "type": "fontFamily",
+            "description": "Used for Headings (text-xl+), Big Numbers (Balance, Rates).",
+            "meta": {
+                "weights": [
+                    300,
+                    400,
+                    500,
+                    600,
+                    700
+                ]
+            }
+        },
+        "body": {
+            "value": "'Noto Sans', sans-serif",
+            "type": "fontFamily",
+            "description": "Used for Body text, labels, small descriptions, buttons.",
+            "meta": {
+                "weights": [
+                    400,
+                    500,
+                    600,
+                    700
+                ]
+            }
+        }
+    },
+    "borderRadius": {
+        "base": {
+            "value": "4px",
+            "type": "dimension",
+            "description": "Standard border radius for cards, buttons, and inputs. Represents an Institutional/Minimal aesthetic."
+        }
+    }
+}
