@@ -1,0 +1,927 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Nexus Smart Cash - Phase 3: Preview & Funding</title>
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link
+        href="https://fonts.googleapis.com/css2?family=Noto+Sans:wght@400;500;600;700&family=Spline+Sans:wght@300;400;500;600;700&display=swap"
+        rel="stylesheet">
+    <link rel="stylesheet"
+        href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@24,400,0,0" />
+
+    <script src="https://cdn.tailwindcss.com"></script>
+
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        'display': ['"Spline Sans"', 'sans-serif'],
+                        'body': ['"Noto Sans"', 'sans-serif'],
+                    },
+                    colors: {
+                        'primary': '#004B87',
+                        'page': '#F2F4F8',
+                        'tool-sidebar': '#1e293b',
+                        'tool-canvas': '#e2e8f0',
+                    },
+                    borderRadius: {
+                        'base': '4px',
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        body {
+            font-family: 'Noto Sans', sans-serif;
+        }
+
+        .device-frame {
+            width: 360px;
+            height: 720px;
+            border-radius: 40px;
+            border: 8px solid #1a1a1a;
+            position: relative;
+            background: white;
+            overflow: hidden;
+            box-shadow:
+                0 0 0 2px #4a4a4a,
+                0 25px 50px -12px rgba(0, 0, 0, 0.4);
+            z-index: 10;
+        }
+
+        .no-scrollbar::-webkit-scrollbar {
+            display: none;
+        }
+
+        .no-scrollbar {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
+
+        #code-modal {
+            transition: opacity 0.2s ease-in-out;
+        }
+
+        /* Bar chart animation */
+        @keyframes barGrow {
+            from {
+                width: 0;
+            }
+        }
+
+        .bar-animate {
+            animation: barGrow 0.8s ease-out forwards;
+        }
+
+        /* Glow effect for SmartCash bar */
+        .glow-green {
+            box-shadow: 0 0 8px rgba(16, 185, 129, 0.5);
+        }
+
+        /* Custom Range Slider Styling */
+        input[type=range] {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 100%;
+            background: transparent;
+        }
+
+        input[type=range]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            height: 24px;
+            width: 24px;
+            border-radius: 50%;
+            background: #004B87;
+            cursor: pointer;
+            margin-top: -10px;
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.2);
+            border: 2px solid white;
+        }
+
+        input[type=range]::-webkit-slider-runnable-track {
+            width: 100%;
+            height: 4px;
+            cursor: pointer;
+            background: #cbd5e1;
+            border-radius: 2px;
+        }
+
+        /* Spinner animation */
+        @keyframes spin {
+            to {
+                transform: rotate(360deg);
+            }
+        }
+
+        .animate-spin {
+            animation: spin 1s linear infinite;
+        }
+
+        /* Slide up animation for modal */
+        @keyframes slideUp {
+            from {
+                transform: translateY(100%);
+                opacity: 0;
+            }
+
+            to {
+                transform: translateY(0);
+                opacity: 1;
+            }
+        }
+
+        .animate-slide-up {
+            animation: slideUp 0.3s ease-out forwards;
+        }
+    </style>
+</head>
+
+<body class="h-screen w-screen flex overflow-hidden bg-tool-canvas text-slate-800">
+
+    <aside class="w-64 bg-tool-sidebar flex flex-col shrink-0 shadow-xl z-20">
+        <div class="p-6 border-b border-slate-700">
+            <h1 class="text-white font-display font-bold text-xl tracking-wide flex items-center gap-2">
+                <span class="material-symbols-outlined text-blue-400">deployed_code</span>
+                Stitch Viewer
+            </h1>
+            <p class="text-slate-400 text-xs mt-1">Nexus Smart Cash - Phase 3</p>
+        </div>
+
+        <div class="flex-1 overflow-y-auto py-4">
+            <h3 class="px-6 text-xs font-bold text-slate-500 uppercase tracking-wider mb-2">Screens</h3>
+            <ul id="screen-list" class="space-y-1"></ul>
+        </div>
+
+        <!-- State Toggle for Testing -->
+        <div class="p-4 border-t border-slate-700">
+            <label class="flex items-center gap-3 cursor-pointer">
+                <input type="checkbox" id="planToggle" onchange="togglePlanState()"
+                    class="w-4 h-4 text-blue-500 rounded border-slate-500 focus:ring-blue-500">
+                <span class="text-sm text-slate-300">hasSmartCashPlan</span>
+            </label>
+            <p class="text-xs text-slate-500 mt-1">Home screen logic toggle</p>
+        </div>
+
+        <div class="p-4 border-t border-slate-700 text-slate-400 text-xs">
+            <p>Debug States:</p>
+            <p id="debug-state" class="mt-1 font-mono break-all opacity-60"></p>
+        </div>
+
+        <div class="p-4 border-t border-slate-700">
+            <div class="flex items-center gap-3">
+                <div class="w-8 h-8 rounded-full bg-gradient-to-tr from-blue-500 to-cyan-400"></div>
+                <div>
+                    <p class="text-sm text-white font-medium">Engineer Mode</p>
+                    <p class="text-xs text-slate-400">Ready for Copilot</p>
+                </div>
+            </div>
+        </div>
+    </aside>
+
+    <main class="flex-1 flex flex-col relative h-full">
+        <header class="h-16 bg-white border-b flex items-center justify-between px-8 shadow-sm z-10 shrink-0">
+            <div class="flex items-center gap-2">
+                <span class="text-sm text-slate-500">Current View:</span>
+                <span id="current-screen-name" class="font-bold text-slate-800">Select a Screen</span>
+            </div>
+
+            <div class="flex items-center gap-3">
+                <button onclick="toggleCodeModal()"
+                    class="flex items-center gap-2 px-4 py-2 bg-slate-900 text-white rounded-md text-sm font-medium hover:bg-slate-700 transition-colors shadow-sm">
+                    <span class="material-symbols-outlined text-[18px]">code</span>
+                    View Source Code
+                </button>
+            </div>
+        </header>
+
+        <div class="flex-1 overflow-y-auto bg-tool-canvas relative w-full">
+            <div class="min-h-full flex items-center justify-center py-12">
+                <div class="device-frame shrink-0">
+                    <div id="app-screen"
+                        class="w-full h-full overflow-y-auto no-scrollbar bg-page font-body text-slate-900">
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+
+    <div id="code-modal"
+        class="fixed inset-0 bg-black/80 z-50 hidden flex items-center justify-center backdrop-blur-sm">
+        <div class="bg-white w-[800px] h-[600px] rounded-xl shadow-2xl flex flex-col overflow-hidden">
+            <div class="flex items-center justify-between p-4 border-b bg-gray-50">
+                <h3 class="font-bold text-gray-700 flex items-center gap-2">
+                    <span class="material-symbols-outlined">html</span> Source Code
+                </h3>
+                <div class="flex gap-2">
+                    <button onclick="copyCode()"
+                        class="px-3 py-1.5 text-xs font-bold text-blue-600 bg-blue-50 rounded hover:bg-blue-100 border border-blue-200">Copy
+                        to Clipboard</button>
+                    <button onclick="toggleCodeModal()"
+                        class="px-3 py-1.5 text-xs font-bold text-gray-600 hover:bg-gray-200 rounded">Close</button>
+                </div>
+            </div>
+            <div class="flex-1 overflow-hidden relative">
+                <textarea id="code-output"
+                    class="w-full h-full p-4 font-mono text-xs text-slate-600 bg-slate-50 resize-none outline-none leading-relaxed"
+                    readonly></textarea>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // =============================================
+        // DATA MODELS
+        // =============================================
+        const assets = [
+            {
+                id: 'gbp',
+                name: 'GBP (Sterling)',
+                underlying: 'BlackRock ICS Sterling Liquidity',
+                baseYield: 4.05,
+                currency: '£'
+            },
+            {
+                id: 'usd',
+                name: 'USD (US Dollar)',
+                underlying: 'BlackRock ICS US Dollar',
+                baseYield: 5.10,
+                currency: '$'
+            },
+            {
+                id: 'gilts',
+                name: 'Gilts (Gov Bonds)',
+                underlying: 'iShares UK Gilts ETF',
+                baseYield: 4.20,
+                currency: '£'
+            }
+        ];
+
+        // =============================================
+        // GLOBAL STATE
+        // =============================================
+        let hasSmartCashPlan = false;
+        let activeIndex = 0;
+
+        // Phase 2 State
+        let currentAsset = assets[0];
+        let executionStrategy = 'flexible'; // 'flexible' | 'fixed'
+        let depositAmount = 0;
+        let bankLinked = false;
+        let linkedBank = null;
+        let assetPickerOpen = false;
+
+        // Phase 3 State
+        let previewModalOpen = false;
+        let isCreatingPlan = false;
+
+        // =============================================
+        // ACTIONS
+        // =============================================
+        function togglePlanState() {
+            hasSmartCashPlan = document.getElementById('planToggle').checked;
+            render();
+        }
+
+        function navigateTo(index) {
+            activeIndex = index;
+            render();
+        }
+
+        function toggleAssetPicker() {
+            assetPickerOpen = !assetPickerOpen;
+            render();
+        }
+
+        function selectAsset(assetId) {
+            currentAsset = assets.find(a => a.id === assetId);
+            assetPickerOpen = false;
+            render();
+        }
+
+        function setStrategy(strategy) {
+            executionStrategy = strategy;
+            render();
+        }
+
+        function updateDeposit(val) {
+            depositAmount = parseInt(val) || 0;
+            render();
+        }
+
+        function addAmount(amount) {
+            depositAmount += amount;
+            render();
+        }
+
+        function openBankModal() {
+            document.getElementById('bank-modal').classList.remove('hidden');
+        }
+
+        function closeBankModal() {
+            document.getElementById('bank-modal').classList.add('hidden');
+        }
+
+        function selectBank(bankName) {
+            linkedBank = bankName;
+            bankLinked = true;
+            closeBankModal();
+            render();
+        }
+
+        // Phase 3 Actions
+        function openPreviewModal() {
+            if (depositAmount > 0 && bankLinked) {
+                previewModalOpen = true;
+                render();
+            }
+        }
+
+        function closePreviewModal() {
+            previewModalOpen = false;
+            render();
+        }
+
+        function confirmAndCreate() {
+            if (isCreatingPlan) return; // Prevent double-click
+
+            isCreatingPlan = true;
+            render();
+
+            setTimeout(() => {
+                hasSmartCashPlan = true;
+                previewModalOpen = false;
+                isCreatingPlan = false;
+                // Update toggle checkbox to reflect new state
+                document.getElementById('planToggle').checked = true;
+                navigateTo(0); // Navigate back to Home
+            }, 2000);
+        }
+
+        // =============================================
+        // DERIVED DATA
+        // =============================================
+        function getEffectiveYield() {
+            let yieldRate = currentAsset.baseYield;
+            if (executionStrategy === 'fixed') yieldRate += 0.50;
+            return yieldRate;
+        }
+
+        function getProjectedEarnings() {
+            return formatNumber((depositAmount * getEffectiveYield() / 100).toFixed(2));
+        }
+
+        function formatNumber(num) {
+            return Number(num).toLocaleString('en-GB');
+        }
+
+        function getMaturityDate() {
+            const date = new Date();
+            date.setMonth(date.getMonth() + 6);
+            return date.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
+        }
+
+        function getStrategyDisplayName() {
+            return executionStrategy === 'flexible' ? 'Flexible Access' : 'Fixed 6-Month';
+        }
+
+        // =============================================
+        // RENDER ENGINE
+        // =============================================
+        const screens = [
+            {
+                id: 'home',
+                name: 'Home Dashboard',
+                getHtml: function () {
+                    return `
+                        <div class="flex flex-col h-full bg-page">
+                            <!-- Status Bar -->
+                            <div class="flex items-center justify-between px-5 py-2 bg-white">
+                                <span class="text-xs font-medium text-slate-600">9:41</span>
+                                <div class="flex items-center gap-1">
+                                    <span class="material-symbols-outlined text-sm">signal_cellular_alt</span>
+                                    <span class="material-symbols-outlined text-sm">wifi</span>
+                                    <span class="material-symbols-outlined text-sm">battery_full</span>
+                                </div>
+                            </div>
+
+                            <!-- Header -->
+                            <div class="bg-primary px-5 py-6 text-white">
+                                <p class="text-sm opacity-80 font-body">Good morning, Alex</p>
+                                <h1 class="font-display text-3xl font-semibold mt-1">£${formatNumber(hasSmartCashPlan ? 24580 + depositAmount : 24580)}.00</h1>
+                                <p class="text-xs opacity-70 mt-1 font-body">Total Portfolio Value</p>
+                            </div>
+
+                            <!-- Scrollable Content -->
+                            <div class="flex-1 overflow-y-auto px-4 py-4 space-y-3">
+                                
+                                ${!hasSmartCashPlan ? `
+                                <!-- Cash Opportunities Card -->
+                                <div class="bg-white rounded-base shadow-sm border border-slate-100 overflow-hidden">
+                                    <div class="flex items-center justify-between px-4 py-3 border-b border-slate-100">
+                                        <h3 class="font-display font-semibold text-base text-slate-800">Cash Opportunities</h3>
+                                        <span class="px-2 py-0.5 bg-primary text-white text-xs font-body font-medium rounded-base">New</span>
+                                    </div>
+                                    <div class="px-4 py-4 space-y-4">
+                                        <div class="space-y-1.5">
+                                            <div class="flex items-center justify-between">
+                                                <span class="text-sm font-body text-slate-500">Current</span>
+                                                <span class="font-display font-semibold text-slate-700">2.48%</span>
+                                            </div>
+                                            <div class="h-3 bg-slate-100 rounded-full overflow-hidden">
+                                                <div class="h-full bg-slate-400 rounded-full bar-animate" style="width: 61%;"></div>
+                                            </div>
+                                        </div>
+                                        <div class="space-y-1.5">
+                                            <div class="flex items-center justify-between">
+                                                <span class="text-sm font-body text-slate-500">SmartCash</span>
+                                                <span class="font-display font-semibold text-emerald-600">~4.05%</span>
+                                            </div>
+                                            <div class="h-3 bg-slate-100 rounded-full overflow-hidden">
+                                                <div class="h-full bg-gradient-to-r from-emerald-500 to-emerald-400 rounded-full bar-animate glow-green" style="width: 100%;"></div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <div class="px-4 pb-4">
+                                        <button onclick="navigateTo(1)" class="w-full bg-primary hover:bg-primary/90 text-white font-body font-medium py-3 rounded-base transition-colors flex items-center justify-center gap-2">
+                                            <span>Create Smart Plan</span>
+                                            <span class="material-symbols-outlined text-lg">arrow_forward</span>
+                                        </button>
+                                    </div>
+                                </div>
+                                ` : `
+                                <!-- Active Performance Card -->
+                                <div class="bg-white rounded-base shadow-sm border border-emerald-200 overflow-hidden">
+                                    <div class="flex items-center justify-between px-4 py-3 border-b border-emerald-100 bg-emerald-50">
+                                        <h3 class="font-display font-semibold text-base text-emerald-800">SmartCash Active</h3>
+                                        <span class="material-symbols-outlined text-emerald-600">check_circle</span>
+                                    </div>
+                                    <div class="px-4 py-4">
+                                        <p class="text-xs text-slate-500 font-body">Current Yield</p>
+                                        <p class="font-display text-2xl font-bold text-emerald-600 mt-1">${getEffectiveYield().toFixed(2)}% APY</p>
+                                        <p class="text-xs text-slate-400 mt-2 font-body">Balance: ${currentAsset.currency}${formatNumber(depositAmount)}</p>
+                                    </div>
+                                </div>
+                                `}
+
+                                <!-- FIL UK Pension Plan -->
+                                <div class="bg-white rounded-base shadow-sm border border-slate-100 p-4">
+                                    <div class="flex items-center justify-between text-left">
+                                        <div class="flex items-center gap-3">
+                                            <div class="w-10 h-10 rounded-full bg-indigo-100 flex items-center justify-center">
+                                                <span class="material-symbols-outlined text-indigo-600 text-xl">savings</span>
+                                            </div>
+                                            <div>
+                                                <h4 class="font-display font-semibold text-sm text-slate-800">FIL UK Pension Plan</h4>
+                                                <p class="text-xs text-slate-500 font-body">Workplace Pension</p>
+                                            </div>
+                                        </div>
+                                        <span class="material-symbols-outlined text-slate-400">chevron_right</span>
+                                    </div>
+                                    <div class="mt-3 pt-3 border-t border-slate-100">
+                                        <p class="font-display text-lg font-semibold text-slate-800">£12,450.00</p>
+                                        <p class="text-xs text-emerald-600 font-body mt-0.5">+£245.00 (2.0%) this month</p>
+                                    </div>
+                                </div>
+
+                                <!-- Stocks & Shares ISA -->
+                                <div class="bg-white rounded-base shadow-sm border border-slate-100 p-4">
+                                    <div class="flex items-center justify-between text-left">
+                                        <div class="flex items-center gap-3">
+                                            <div class="w-10 h-10 rounded-full bg-blue-100 flex items-center justify-center">
+                                                <span class="material-symbols-outlined text-blue-600 text-xl">trending_up</span>
+                                            </div>
+                                            <div>
+                                                <h4 class="font-display font-semibold text-sm text-slate-800">Stocks & Shares ISA</h4>
+                                                <p class="text-xs text-slate-500 font-body">Tax-free investing</p>
+                                            </div>
+                                        </div>
+                                        <span class="material-symbols-outlined text-slate-400">chevron_right</span>
+                                    </div>
+                                    <div class="mt-3 pt-3 border-t border-slate-100">
+                                        <p class="font-display text-lg font-semibold text-slate-800">£3,630.00</p>
+                                        <p class="text-xs text-red-500 font-body mt-0.5">-£18.50 (0.5%) today</p>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Bottom Navigation -->
+                            <nav class="bg-white border-t border-slate-200 px-2 py-2 flex justify-around items-center shrink-0">
+                                <button class="flex flex-col items-center gap-1 px-4 py-1 text-primary">
+                                    <span class="material-symbols-outlined text-2xl">grid_view</span>
+                                    <span class="text-[10px] font-body font-medium">Home</span>
+                                </button>
+                                <button class="flex flex-col items-center gap-1 px-4 py-1 text-slate-400">
+                                    <span class="material-symbols-outlined text-2xl">account_balance_wallet</span>
+                                    <span class="text-[10px] font-body font-medium">Wallet</span>
+                                </button>
+                                <button class="flex flex-col items-center gap-1 px-4 py-1 text-slate-400">
+                                    <span class="material-symbols-outlined text-2xl">swap_horiz</span>
+                                    <span class="text-[10px] font-body font-medium">Transfer</span>
+                                </button>
+                                <button class="flex flex-col items-center gap-1 px-4 py-1 text-slate-400">
+                                    <span class="material-symbols-outlined text-2xl">person</span>
+                                    <span class="text-[10px] font-body font-medium">Profile</span>
+                                </button>
+                            </nav>
+                        </div>
+                    `;
+                }
+            },
+            {
+                id: 'config',
+                name: 'Configuration',
+                getHtml: function () {
+                    return `
+                        <div class="flex flex-col h-full bg-page relative">
+                            <!-- Top Header -->
+                            <div class="bg-white border-b px-5 py-4 flex items-center shrink-0 relative">
+                                <button onclick="navigateTo(0)" class="material-symbols-outlined text-slate-600 absolute left-4">arrow_back</button>
+                                <h1 class="w-full text-center font-display font-bold text-slate-800">Tactical Cockpit</h1>
+                            </div>
+
+                            <!-- Scrollable Form -->
+                            <div id="config-scroll" class="flex-1 overflow-y-auto px-5 py-6 space-y-8">
+                                
+                                <!-- Section 1: Asset Selection -->
+                                <section class="space-y-3">
+                                    <label class="text-[10px] uppercase font-bold tracking-widest text-slate-400 block font-display">1. Choose Asset Class</label>
+                                    <div class="relative">
+                                        <button onclick="toggleAssetPicker()" class="w-full bg-white border rounded-base px-4 py-4 flex items-center justify-between text-left shadow-sm">
+                                            <div class="flex flex-col">
+                                                <span class="text-xs font-medium text-slate-500">Selected Asset</span>
+                                                <span class="text-base font-bold text-slate-800">${currentAsset.name}</span>
+                                            </div>
+                                            <span class="material-symbols-outlined text-slate-400 transition-transform ${assetPickerOpen ? 'rotate-180' : ''}">expand_more</span>
+                                        </button>
+                                        
+                                        ${assetPickerOpen ? `
+                                        <div class="absolute top-full left-0 right-0 mt-2 bg-white border rounded-base shadow-xl z-50 overflow-hidden divide-y">
+                                            ${assets.map(asset => `
+                                                <button onclick="selectAsset('${asset.id}')" class="w-full px-4 py-4 text-left hover:bg-slate-50 flex items-center justify-between transition-colors">
+                                                    <div class="flex flex-col">
+                                                        <span class="text-sm font-bold text-slate-800">${asset.name}</span>
+                                                        <span class="text-[10px] text-slate-500">${asset.underlying}</span>
+                                                    </div>
+                                                    <div class="flex items-center gap-3">
+                                                        <span class="text-emerald-600 font-display font-bold text-sm">${asset.baseYield}%</span>
+                                                        ${currentAsset.id === asset.id ? '<span class="material-symbols-outlined text-primary text-xl">check</span>' : ''}
+                                                    </div>
+                                                </button>
+                                            `).join('')}
+                                        </div>
+                                        ` : ''}
+                                    </div>
+                                </section>
+
+                                <!-- Section 2: Execution Strategy -->
+                                <section class="space-y-3">
+                                    <label class="text-[10px] uppercase font-bold tracking-widest text-slate-400 block font-display">2. Select Execution Strategy</label>
+                                    <div class="flex bg-slate-200 p-1 rounded-base">
+                                        <button onclick="setStrategy('flexible')" class="flex-1 py-3 text-xs font-bold rounded-base transition-all ${executionStrategy === 'flexible' ? 'bg-primary text-white shadow-md' : 'text-slate-500'}">Flexible Access</button>
+                                        <button onclick="setStrategy('fixed')" class="flex-1 py-3 text-xs font-bold rounded-base transition-all ${executionStrategy === 'fixed' ? 'bg-primary text-white shadow-md' : 'text-slate-500'}">Fixed 6-Month</button>
+                                    </div>
+                                    <p class="text-[10px] text-slate-500 text-center font-body">
+                                        ${executionStrategy === 'flexible' ? 'T+1 Liquidity. Standard fund access.' : 'Locked for 6 months. Includes +0.50% yield boost.'}
+                                    </p>
+                                </section>
+
+                                <!-- Section 3: X-Ray Panel -->
+                                <section class="bg-white rounded-base border border-slate-200 shadow-sm p-4 space-y-4">
+                                    <div class="flex items-center gap-2 pb-3 border-b border-slate-100">
+                                        <span class="material-symbols-outlined text-primary text-xl">biotech</span>
+                                        <h3 class="font-display font-bold text-[10px] uppercase tracking-widest text-slate-400">Deployment X-Ray</h3>
+                                    </div>
+                                    
+                                    <div class="grid grid-cols-1 gap-4 text-xs">
+                                        <div class="flex items-center justify-between">
+                                            <span class="text-slate-500">Instrument</span>
+                                            <span class="font-bold text-slate-800">${currentAsset.underlying}</span>
+                                        </div>
+                                        
+                                        <div class="flex items-center justify-between">
+                                            <span class="text-slate-500">${executionStrategy === 'flexible' ? 'Risk Profile' : 'Maturity Date'}</span>
+                                            ${executionStrategy === 'flexible' ? `
+                                                <div class="flex items-center gap-1">
+                                                    <div class="flex gap-0.5">
+                                                        <div class="w-2 h-3 bg-emerald-500 rounded-[1px]"></div>
+                                                        <div class="w-2 h-3 bg-slate-200 rounded-[1px]"></div>
+                                                        <div class="w-2 h-3 bg-slate-200 rounded-[1px]"></div>
+                                                        <div class="w-2 h-3 bg-slate-200 rounded-[1px]"></div>
+                                                        <div class="w-2 h-3 bg-slate-200 rounded-[1px]"></div>
+                                                        <div class="w-2 h-3 bg-slate-200 rounded-[1px]"></div>
+                                                        <div class="w-2 h-3 bg-slate-200 rounded-[1px]"></div>
+                                                    </div>
+                                                    <span class="font-bold text-emerald-600 ml-1">1/7</span>
+                                                </div>
+                                            ` : `
+                                                <div class="flex items-center gap-1 text-slate-800">
+                                                    <span class="material-symbols-outlined text-sm">lock_clock</span>
+                                                    <span class="font-bold">${getMaturityDate()}</span>
+                                                </div>
+                                            `}
+                                        </div>
+                                        
+                                        <div class="flex items-center justify-between">
+                                            <span class="text-slate-500">Platform Fee</span>
+                                            <span class="font-bold text-slate-800">0.25%</span>
+                                        </div>
+                                    </div>
+                                </section>
+
+                                <!-- Section 4: Deposit Input -->
+                                <section class="space-y-4 bg-white rounded-base border border-slate-200 shadow-sm p-5 relative overflow-hidden">
+                                    <div class="flex flex-col items-center text-center space-y-2">
+                                        <label class="text-[10px] items-center uppercase font-bold tracking-widest text-slate-400 block font-display">4. Set Amount</label>
+                                        <div class="flex items-baseline justify-center gap-1">
+                                            <span class="text-2xl font-display font-bold text-primary">${currentAsset.currency}</span>
+                                            <span class="text-4xl font-display font-bold text-slate-800">${depositAmount > 0 ? formatNumber(depositAmount) : '0'}</span>
+                                        </div>
+                                        <input type="range" min="0" max="50000" step="500" value="${depositAmount}" onchange="updateDeposit(this.value)" class="w-full mt-4">
+                                    </div>
+
+                                    <div class="flex gap-2 justify-center">
+                                        <button onclick="addAmount(1000)" class="px-3 py-2 bg-slate-100 border border-slate-200 rounded-base text-xs font-bold text-slate-700 hover:bg-slate-200 transition-colors">+${currentAsset.currency}1k</button>
+                                        <button onclick="addAmount(5000)" class="px-3 py-2 bg-slate-100 border border-slate-200 rounded-base text-xs font-bold text-slate-700 hover:bg-slate-200 transition-colors">+${currentAsset.currency}5k</button>
+                                        <button onclick="addAmount(10000)" class="px-3 py-2 bg-slate-100 border border-slate-200 rounded-base text-xs font-bold text-slate-700 hover:bg-slate-200 transition-colors">+${currentAsset.currency}10k</button>
+                                    </div>
+
+                                    <div class="pt-4">
+                                        <div class="flex justify-between text-[10px] text-slate-400 mt-1 uppercase font-bold">
+                                            <span>MIN ${currentAsset.currency}500</span>
+                                            <span>MAX ${currentAsset.currency}50k</span>
+                                        </div>
+                                    </div>
+
+                                    ${depositAmount > 0 ? `
+                                    <div class="pt-4 flex justify-center">
+                                        <div class="bg-emerald-50 border border-emerald-100 px-4 py-2 rounded-full flex items-center gap-2">
+                                            <span class="material-symbols-outlined text-emerald-600 text-lg">trending_up</span>
+                                            <span class="text-xs font-bold text-emerald-700 font-body">${currentAsset.currency}${getProjectedEarnings()} / year projected</span>
+                                        </div>
+                                    </div>
+                                    ` : ''}
+                                </section>
+
+                                <!-- Section 5: Funding Source -->
+                                <section class="pb-10">
+                                    <button onclick="openBankModal()" class="w-full py-4 border-2 border-dashed rounded-base flex items-center justify-center gap-3 transition-all ${bankLinked ? 'border-primary bg-blue-50 text-primary' : 'border-slate-300 text-slate-500 hover:border-slate-400'}">
+                                        <span class="material-symbols-outlined">${bankLinked ? 'check_circle' : 'account_balance'}</span>
+                                        <span class="text-sm font-bold uppercase tracking-wide tracking-tight">${bankLinked ? linkedBank + ' Linked' : 'Link Bank Account'}</span>
+                                    </button>
+                                </section>
+                            </div>
+
+                            <!-- Footer Action -->
+                            <div class="bg-white border-t px-5 py-4 shrink-0 shadow-[0_-4px_6px_-1px_rgba(0,0,0,0.05)]">
+                                <button onclick="openPreviewModal()" 
+                                    class="w-full py-4 rounded-base font-bold text-base transition-all flex items-center justify-center gap-2 ${depositAmount > 0 && bankLinked ? 'bg-primary text-white shadow-lg active:scale-[0.98]' : 'bg-slate-200 text-slate-400 cursor-not-allowed'}">
+                                    <span>Preview Plan</span>
+                                    <span class="material-symbols-outlined">analytics</span>
+                                </button>
+                                <p class="text-[10px] text-center text-slate-400 mt-2">
+                                    ${depositAmount === 0 ? 'Enter deposit amount' : (!bankLinked ? 'Link funding source' : 'Strategy selection complete')}
+                                </p>
+                            </div>
+
+                            <!-- Bank Selection Modal -->
+                            <div id="bank-modal" class="absolute inset-0 bg-black/60 z-[100] hidden flex items-end justify-center">
+                                <div class="bg-white w-full rounded-t-3xl overflow-hidden shadow-2xl animate-slide-up">
+                                    <div class="p-6">
+                                        <div class="flex items-center justify-between mb-6">
+                                            <h3 class="font-display font-bold text-xl text-slate-800">Link Bank Account</h3>
+                                            <button onclick="closeBankModal()" class="material-symbols-outlined text-slate-400">close</button>
+                                        </div>
+                                        <div class="grid grid-cols-2 gap-4">
+                                            <button onclick="selectBank('Lloyds')" class="flex flex-col items-center gap-2 p-4 border rounded-base hover:border-primary hover:bg-slate-50 transition-all text-left">
+                                                <div class="w-12 h-12 bg-emerald-600 rounded-full flex items-center justify-center text-white font-bold text-lg">L</div>
+                                                <span class="text-xs font-medium">Lloyds</span>
+                                            </button>
+                                            <button onclick="selectBank('Barclays')" class="flex flex-col items-center gap-2 p-4 border rounded-base hover:border-primary hover:bg-slate-50 transition-all text-left">
+                                                <div class="w-12 h-12 bg-sky-500 rounded-full flex items-center justify-center text-white font-bold text-lg">B</div>
+                                                <span class="text-xs font-medium">Barclays</span>
+                                            </button>
+                                            <button onclick="selectBank('HSBC')" class="flex flex-col items-center gap-2 p-4 border rounded-base hover:border-primary hover:bg-slate-50 transition-all text-left">
+                                                <div class="w-12 h-12 bg-red-600 rounded-full flex items-center justify-center text-white font-bold text-lg">H</div>
+                                                <span class="text-xs font-medium">HSBC</span>
+                                            </button>
+                                            <button onclick="selectBank('Santander')" class="flex flex-col items-center gap-2 p-4 border rounded-base hover:border-primary hover:bg-slate-50 transition-all text-left">
+                                                <div class="w-12 h-12 bg-red-500 rounded-full flex items-center justify-center text-white font-bold text-lg">S</div>
+                                                <span class="text-xs font-medium">Santander</span>
+                                            </button>
+                                        </div>
+                                        <p class="text-[10px] text-slate-400 mt-6 text-center">Secure connection via Open Banking</p>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Preview Modal (Phase 3) -->
+                            ${previewModalOpen ? `
+                            <div class="absolute inset-0 bg-black/60 z-[100] flex items-end justify-center">
+                                <div class="bg-white w-full rounded-t-3xl overflow-hidden shadow-2xl animate-slide-up">
+                                    <div class="p-6 space-y-6">
+                                        <!-- Header -->
+                                        <div class="flex items-center justify-between">
+                                            <div class="flex items-center gap-3">
+                                                <div class="w-10 h-10 rounded-full bg-primary/10 flex items-center justify-center">
+                                                    <span class="material-symbols-outlined text-primary">receipt_long</span>
+                                                </div>
+                                                <h3 class="font-display font-bold text-xl text-slate-800">Deployment Summary</h3>
+                                            </div>
+                                            <button onclick="closePreviewModal()" class="material-symbols-outlined text-slate-400 hover:text-slate-600 transition-colors">close</button>
+                                        </div>
+
+                                        <!-- Receipt Card -->
+                                        <div class="bg-slate-50 rounded-base border border-slate-200 overflow-hidden">
+                                            <!-- Receipt Items -->
+                                            <div class="divide-y divide-dashed divide-slate-200">
+                                                <div class="flex items-center justify-between px-4 py-3">
+                                                    <span class="text-sm text-slate-500 font-body">Asset</span>
+                                                    <span class="text-sm font-bold text-slate-800 font-display">${currentAsset.name}</span>
+                                                </div>
+                                                <div class="flex items-center justify-between px-4 py-3">
+                                                    <span class="text-sm text-slate-500 font-body">Strategy</span>
+                                                    <span class="text-sm font-bold text-slate-800 font-display">${getStrategyDisplayName()}</span>
+                                                </div>
+                                                <div class="flex items-center justify-between px-4 py-3">
+                                                    <span class="text-sm text-slate-500 font-body">Source</span>
+                                                    <span class="text-sm font-bold text-slate-800 font-display">${linkedBank} Bank</span>
+                                                </div>
+                                                <div class="flex items-center justify-between px-4 py-3">
+                                                    <span class="text-sm text-slate-500 font-body">Est. Yield</span>
+                                                    <span class="text-sm font-bold text-emerald-600 font-display">${getEffectiveYield().toFixed(2)}% APY</span>
+                                                </div>
+                                            </div>
+                                            
+                                            <!-- Total Section -->
+                                            <div class="bg-primary/5 border-t-2 border-primary px-4 py-4">
+                                                <div class="flex items-center justify-between">
+                                                    <span class="text-sm font-bold text-slate-600 uppercase tracking-wide">Total</span>
+                                                    <span class="text-2xl font-bold text-primary font-display">${currentAsset.currency}${formatNumber(depositAmount)}</span>
+                                                </div>
+                                            </div>
+                                        </div>
+
+                                        <!-- Actions -->
+                                        <div class="space-y-3">
+                                            <button onclick="confirmAndCreate()" 
+                                                class="w-full py-4 rounded-base font-bold text-base transition-all flex items-center justify-center gap-2 ${isCreatingPlan ? 'bg-slate-400 cursor-not-allowed' : 'bg-primary hover:bg-primary/90 shadow-lg active:scale-[0.98]'} text-white"
+                                                ${isCreatingPlan ? 'disabled' : ''}>
+                                                ${isCreatingPlan ? `
+                                                    <svg class="animate-spin h-5 w-5 text-white" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                                                        <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                                                        <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                                                    </svg>
+                                                    <span>Creating Plan...</span>
+                                                ` : `
+                                                    <span>Confirm & Create</span>
+                                                    <span class="material-symbols-outlined">rocket_launch</span>
+                                                `}
+                                            </button>
+                                            
+                                            ${!isCreatingPlan ? `
+                                            <button onclick="closePreviewModal()" class="w-full py-3 text-sm font-medium text-slate-500 hover:text-slate-700 transition-colors">
+                                                Back to Edit
+                                            </button>
+                                            ` : ''}
+                                        </div>
+
+                                        <!-- Footer Note -->
+                                        <p class="text-[10px] text-slate-400 text-center">
+                                            By confirming, you agree to the terms and conditions
+                                        </p>
+                                    </div>
+                                </div>
+                            </div>
+                            ` : ''}
+                        </div>
+                    `;
+                }
+            }
+        ];
+
+        // =============================================
+        // TOOLING LOGIC (VIEWER)
+        // =============================================
+        function init() {
+            const listEl = document.getElementById('screen-list');
+            listEl.innerHTML = '';
+
+            if (screens.length === 0) return;
+
+            screens.forEach((screen, index) => {
+                const li = document.createElement('li');
+                li.innerHTML = `
+                    <button onclick="navigateTo(${index})" class="w-full text-left px-6 py-3 text-sm text-slate-300 hover:bg-slate-800 hover:text-white transition-colors flex items-center gap-3 ${index === activeIndex ? 'bg-slate-800 text-white border-r-4 border-blue-500' : ''}">
+                        <span class="material-symbols-outlined text-[16px]">${getIconForName(screen.name)}</span>
+                        ${screen.name}
+                    </button>
+                `;
+                listEl.appendChild(li);
+            });
+
+            render();
+        }
+
+        function render() {
+            const screen = screens[activeIndex];
+            const htmlContent = typeof screen.getHtml === 'function' ? screen.getHtml() : screen.html;
+
+            // Fix: Save scroll position of internal scroll container before replacing innerHTML
+            const innerScrollEl = document.getElementById('config-scroll');
+            const savedScrollTop = innerScrollEl ? innerScrollEl.scrollTop : 0;
+
+            const appScreen = document.getElementById('app-screen');
+            appScreen.innerHTML = htmlContent;
+            document.getElementById('current-screen-name').textContent = screen.name;
+
+            // Fix: Restore scroll position on newly created internal scroll container
+            const newInnerScrollEl = document.getElementById('config-scroll');
+            if (newInnerScrollEl) {
+                newInnerScrollEl.scrollTop = savedScrollTop;
+            }
+
+            // Debug State Info
+            document.getElementById('debug-state').textContent = JSON.stringify({
+                asset: currentAsset.id,
+                strategy: executionStrategy,
+                amt: depositAmount,
+                bank: bankLinked,
+                preview: previewModalOpen,
+                creating: isCreatingPlan
+            });
+
+            // Update sidebar active state
+            const listEl = document.getElementById('screen-list');
+            const buttons = listEl.querySelectorAll('button');
+            buttons.forEach((btn, i) => {
+                if (i === activeIndex) {
+                    btn.className = 'w-full text-left px-6 py-3 text-sm text-white bg-slate-800 border-r-4 border-blue-500 transition-colors flex items-center gap-3';
+                } else {
+                    btn.className = 'w-full text-left px-6 py-3 text-sm text-slate-300 hover:bg-slate-800 hover:text-white transition-colors flex items-center gap-3';
+                }
+            });
+        }
+
+        function getIconForName(name) {
+            const n = name.toLowerCase();
+            if (n.includes('home') || n.includes('dashboard')) return 'grid_view';
+            if (n.includes('transfer') || n.includes('pay')) return 'swap_horiz';
+            if (n.includes('wallet') || n.includes('card')) return 'account_balance_wallet';
+            if (n.includes('setting') || n.includes('config')) return 'settings';
+            if (n.includes('preview')) return 'receipt_long';
+            return 'smartphone';
+        }
+
+        function toggleCodeModal() {
+            const modal = document.getElementById('code-modal');
+            const isHidden = modal.classList.contains('hidden');
+            if (isHidden) {
+                if (screens[activeIndex]) {
+                    const htmlContent = typeof screens[activeIndex].getHtml === 'function'
+                        ? screens[activeIndex].getHtml()
+                        : screens[activeIndex].html;
+                    document.getElementById('code-output').value = formatHTML(htmlContent);
+                }
+                modal.classList.remove('hidden');
+            } else {
+                modal.classList.add('hidden');
+            }
+        }
+
+        function copyCode() {
+            const copyText = document.getElementById("code-output");
+            copyText.select();
+            navigator.clipboard.writeText(copyText.value);
+            alert("HTML code copied to clipboard!");
+        }
+
+        function formatHTML(html) {
+            let tab = '  ';
+            let result = '';
+            let indent = '';
+            html.split(/>\s*</).forEach(function (element) {
+                if (element.match(/^\/\w/)) {
+                    indent = indent.substring(tab.length);
+                }
+                result += indent + '<' + element + '>\r\n';
+                if (element.match(/^<?\w[^>]*[^\/]$/) && !element.startsWith("input") && !element.startsWith("img") && !element.startsWith("br")) {
+                    indent += tab;
+                }
+            });
+            return result.substring(1, result.length - 3);
+        }
+
+        window.onload = init;
+    </script>
+</body>
+
+</html>

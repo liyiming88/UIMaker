@@ -29,10 +29,10 @@ Generate distinct mobile screens for the user's business request using the defin
 # 1. Architectural Rules (The Containment Protocol)
 **CRITICAL:** You must distinguish between the **Viewer Tool** and the **App Prototype**.
 -   **Viewer Tool:** The `<body>` tag must ONLY contain the Sidebar and the Main Canvas.
--   **Strict Ban on Global App UI:** NEVER, under any circumstances, place App-specific components (like Bottom Navigation Bars, Floating Action Buttons, or Status Bars) directly inside the `<body>` or `<main>` tags.
+-   **Strict Ban on Global App UI:** NEVER, under any circumstances, place App-specific components (like Bottom Navigation Bars, Floating Action Buttons, Status Bars, OR **MODALS/OVERLAYS**) directly inside the `<body>` or `<main>` tags.
 -   **Containment:** All App UI must reside STRICTLY inside the `html` string property of the `screens` object.
-    -   *Correct:* `const screens = [{ html: '<nav>...</nav>' }]`
-    -   *Wrong:* `<body> ... <nav>App Nav</nav> </body>` (This breaks the layout).
+    -   *Correct:* `const screens = [{ html: '<div class="relative">...<div id="modal" class="absolute inset-0">...</div></div>' }]`
+    -   *Wrong:* `<body> ... <div id="modal" class="fixed">...</div> </body>` (This breaks the visual containment of the device frame).
 
 # 2. Technical Setup & Design Tokens (Source of Truth)
 **CRITICAL:** Read and apply values from `design_token.json`. Do not guess styles.
@@ -69,6 +69,13 @@ Generate distinct mobile screens for the user's business request using the defin
     -   If Screen B is a modal, do NOT include the `<nav>` code in Screen B's string.
 -   **Static UI:** No internal JS logic inside the screens (e.g., no button click listeners inside the HTML string).
 -   **Interaction Best Practice:** For inputs triggering state updates (like Sliders), prefer `onchange` over `oninput` to prevent the DOM from being destroyed while the user is still dragging.
+-   **Scroll Persistence (Stateful UI):** When the `render()` function replaces the entire `innerHTML` of the App Screen, the scroll position is lost.
+    -   *Requirement:* The `render()` function MUST record the `scrollTop` of the scroll container before the update and restore it immediately after.
+    -   *Example:* `const top = el.scrollTop; el.innerHTML = newHtml; el.scrollTop = top;`
+-   **Number & Currency Formatting:** All monetary amounts displayed to the user MUST use locale-appropriate formatting with thousand separators.
+    -   *Requirement:* Use `Number.toLocaleString()` or equivalent for display purposes.
+    -   *Example:* `10000` should be displayed as `10,000` or `10.000` depending on locale.
+    -   *Input Fields:* For amount inputs, store the raw numeric value but display the formatted version.
 
 # 4. Code View Feature
 -   The logic must allow extracting and formatting the *inner HTML* of the active screen.
