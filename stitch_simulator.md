@@ -34,6 +34,29 @@ Generate distinct mobile screens for the user's business request using the defin
     -   *Correct:* `const screens = [{ html: '<div class="relative">...<div id="modal" class="absolute inset-0">...</div></div>' }]`
     -   *Wrong:* `<body> ... <div id="modal" class="fixed">...</div> </body>` (This breaks the visual containment of the device frame).
 
+## 1.1 CSS Positioning Rule (CRITICAL - NEVER VIOLATE)
+**BANNED: `position: fixed` inside screen HTML.**
+-   The `fixed` position is relative to the **browser viewport**, NOT the device frame.
+-   Using `fixed` will cause elements (Bottom Nav, Headers, Modals, FABs) to escape the device frame and render on the main page.
+-   **Correct Pattern:** Use `position: absolute` with a `relative` parent container.
+    ```html
+    <!-- Screen root MUST be relative and define full height -->
+    <div class="relative w-full h-full overflow-hidden">
+        <!-- Scrollable content area with bottom padding for nav -->
+        <div class="absolute inset-0 overflow-y-auto pb-16">
+            ...content...
+        </div>
+        <!-- Bottom Nav uses absolute, NOT fixed -->
+        <nav class="absolute bottom-0 left-0 right-0 h-16 bg-white">
+            ...
+        </nav>
+    </div>
+    ```
+-   **Key Requirements:**
+    1.  Screen root element: `class="relative w-full h-full overflow-hidden"`
+    2.  Scrollable area: `class="absolute inset-0 overflow-y-auto"` with `pb-16` (or appropriate padding for nav height)
+    3.  Sticky elements (nav, headers): `class="absolute"` with appropriate positioning (`bottom-0`, `top-0`)
+
 # 2. Technical Setup & Design Tokens (Source of Truth)
 **CRITICAL:** Read and apply values from `design_token.json`. Do not guess styles.
 
