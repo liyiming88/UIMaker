@@ -4,98 +4,98 @@ Instructions for AI coding assistants using UIMaker for UI prototype generation.
 
 ## TL;DR Quick Checklist
 
-- 理解用户需求：页面类型、组件、交互说明
-- 检查依赖文件：`stitch_simulator.md`、`design_token.json`（如有）
-- 创建项目文件夹：`<folder-name>/design.md` + `<folder-name>/task.md`
-- 任务执行：按 `task.md` 顺序逐项完成，完成后标记 `[x]`
-- 最终产物：生成 `<folder-name>/index.html`
+- Understand user requirements: page types, components, interaction specifications
+- Check dependency files: `stitch_simulator.md`, `design_token.json` (if available)
+- Create project folder: `<folder-name>/design.md` + `<folder-name>/task.md`
+- Task execution: complete tasks sequentially per `task.md`, mark `[x]` when done
+- Final deliverable: generate `<folder-name>/index.html`
 
 ## Two-Stage Workflow
 
-### Stage 1: Proposal（提案阶段）
+### Stage 1: Proposal
 
-**触发命令：** `/uimaker-proposal` + (文件夹名称) + (要生成的内容描述)
+**Trigger Command:** `/uimaker-proposal` + (folder name) + (content description)
 
-**工作流程：**
-1. 解析用户输入，提取文件夹名称和内容描述
-2. 在项目根目录创建 `<folder-name>/` 文件夹
-3. 创建 `design.md`：UI 设计方案文档
-4. 创建 `task.md`：可验证的任务清单
+**Workflow:**
+1. Parse user input, extract folder name and content description
+2. Create `<folder-name>/` folder in project root
+3. Create `design.md`: UI design proposal document
+4. Create `task.md`: verifiable task checklist
 
-**Guardrails（护栏）：**
-- 优先采用最直接、最小化的实现
-- 仅在明确需要时才增加复杂度
-- 不在提案阶段编写任何代码
-- 如有歧义，先提出问题澄清
+**Guardrails:**
+- Prefer the most direct, minimal implementation
+- Only add complexity when explicitly needed
+- Do not write any code during the proposal stage
+- If there's ambiguity, ask clarifying questions first
 
-### Stage 2: Apply（执行阶段）
+### Stage 2: Apply
 
-**触发命令：** `/uimaker-apply` + (文件夹名称)
+**Trigger Command:** `/uimaker-apply` + (folder name)
 
-**工作流程：**
-1. 读取 `<folder-name>/design.md` 和 `task.md`
-2. 按照 `task.md` 中的任务顺序逐项执行
-3. 每完成一项任务，更新 `task.md` 标记为 `- [x]`
-4. 最终生成 `<folder-name>/index.html`
+**Workflow:**
+1. Read `<folder-name>/design.md` and `task.md`
+2. Execute tasks sequentially as listed in `task.md`
+3. After completing each task, update `task.md` to mark as `- [x]`
+4. Finally generate `<folder-name>/index.html`
 
-**Guardrails（护栏）：**
-- 严格遵循 `stitch_simulator.md` 的架构规则
-- 严格使用 `design_token.json` 的设计令牌（如存在）
-- 保持编辑最小化，专注于请求的变更
-- 完成所有任务后才能结束
+**Guardrails:**
+- Strictly follow the architectural rules in `stitch_simulator.md`
+- Strictly use design tokens from `design_token.json` (if present)
+- Keep edits minimal, focus on the requested changes
+- Only finish after all tasks are complete
 
 ---
 
 ## File Formats
 
-### design.md 格式
+### design.md Format
 
 ```markdown
-# UI Design: [简短描述]
+# UI Design: [Brief Description]
 
-## 目标概述
-[1-2 句话说明要构建什么]
+## Goal Overview
+[1-2 sentences describing what to build]
 
-## 屏幕列表
-| 屏幕 ID | 屏幕名称 | 描述 |
-|---------|---------|------|
-| home | 首页 | 主仪表盘 |
-| detail | 详情页 | 产品详情 |
+## Screen List
+| Screen ID | Screen Name | Description |
+|-----------|-------------|-------------|
+| home | Home | Main dashboard |
+| detail | Detail | Product details |
 
-## 组件清单
-### 屏幕: [screen-id]
-- **Header:** [描述]
-- **Content:** [描述]
-- **Bottom Nav:** 是/否
+## Component Manifest
+### Screen: [screen-id]
+- **Header:** [Description]
+- **Content:** [Description]
+- **Bottom Nav:** Yes/No
 
-## 设计令牌应用
-- Primary Color: [来源]
-- Font Display: [来源]
-- Font Body: [来源]
-- Border Radius: [来源]
+## Design Token Application
+- Primary Color: [Source]
+- Font Display: [Source]
+- Font Body: [Source]
+- Border Radius: [Source]
 
-## 特殊说明
-[任何需要注意的交互或样式细节]
+## Special Notes
+[Any interaction or style details that need attention]
 ```
 
-### task.md 格式
+### task.md Format
 
 ```markdown
-# Tasks for [项目名称]
+# Tasks for [Project Name]
 
-## 1. 环境准备
-- [ ] 1.1 验证 stitch_simulator.md 存在
-- [ ] 1.2 验证 design_token.json 存在（如需要）
+## 1. Environment Preparation
+- [ ] 1.1 Verify stitch_simulator.md exists
+- [ ] 1.2 Verify design_token.json exists (if needed)
 
-## 2. UI 生成
-- [ ] 2.1 创建 index.html 基础框架（如不存在）
-- [ ] 2.2 生成 [Screen 1] 屏幕
-- [ ] 2.3 生成 [Screen 2] 屏幕
-- [ ] 2.4 配置 screens 数组
+## 2. UI Generation
+- [ ] 2.1 Create index.html base framework (if not exists)
+- [ ] 2.2 Generate [Screen 1] screen
+- [ ] 2.3 Generate [Screen 2] screen
+- [ ] 2.4 Configure screens array
 
-## 3. 验证
-- [ ] 3.1 检查所有屏幕在 Viewer 中正常显示
-- [ ] 3.2 验证设计令牌正确应用
+## 3. Verification
+- [ ] 3.1 Check all screens display correctly in Viewer
+- [ ] 3.2 Verify design tokens are correctly applied
 ```
 
 ---
@@ -104,19 +104,19 @@ Instructions for AI coding assistants using UIMaker for UI prototype generation.
 
 ```
 project-root/
-├── stitch_simulator.md      # UI 生成规则（必须存在）
-├── design_token.json        # 设计令牌（可选）
-├── template.html            # 模板文件（可选）
+├── stitch_simulator.md      # UI generation rules (must exist)
+├── design_token.json        # Design tokens (optional)
+├── template.html            # Template file (optional)
 │
-├── uimaker/                  # UIMaker 配置目录
-│   └── AGENTS.md             # 本文件
+├── uimaker/                  # UIMaker configuration directory
+│   └── AGENTS.md             # This file
 │
-├── <project-folder-1>/       # 用户创建的 UI 项目
-│   ├── design.md             # UI 设计方案
-│   ├── task.md               # 任务清单
-│   └── index.html            # 生成的原型
+├── <project-folder-1>/       # User-created UI project
+│   ├── design.md             # UI design proposal
+│   ├── task.md               # Task checklist
+│   └── index.html            # Generated prototype
 │
-└── <project-folder-2>/       # 另一个 UI 项目
+└── <project-folder-2>/       # Another UI project
     ├── design.md
     ├── task.md
     └── index.html
@@ -126,63 +126,63 @@ project-root/
 
 ## Generation Rules (From stitch_simulator.md)
 
-### 架构规则（The Containment Protocol）
+### Architectural Rules (The Containment Protocol)
 
-1. **Viewer Tool vs App Prototype** 严格区分
-   - Viewer Tool: `<body>` 只包含 Sidebar 和 Main Canvas
-   - App Prototype: 所有 App UI 必须在 `screens` 数组的 `html` 字符串内
+1. **Viewer Tool vs App Prototype** - Strict Separation
+   - Viewer Tool: `<body>` only contains Sidebar and Main Canvas
+   - App Prototype: All App UI must be within the `html` string of the `screens` array
 
-2. **禁止全局 App UI**
-   - 永远不要把 Bottom Nav、FAB、Status Bar 放在 `<body>` 或 `<main>` 标签里
-   - 正确: `const screens = [{ html: '<nav>...</nav>' }]`
-   - 错误: `<body> ... <nav>App Nav</nav> </body>`
+2. **No Global App UI**
+   - Never place Bottom Nav, FAB, Status Bar in `<body>` or `<main>` tags
+   - Correct: `const screens = [{ html: '<nav>...</nav>' }]`
+   - Wrong: `<body> ... <nav>App Nav</nav> </body>`
 
-3. **屏幕自包含**
-   - 如果 Screen A 需要 Bottom Nav，在 Screen A 的 HTML 字符串内写 `<nav>`
-   - 如果 Screen B 是 Modal，不在 Screen B 的字符串内包含 `<nav>`
+3. **Self-contained Screens**
+   - If Screen A needs Bottom Nav, include `<nav>` within Screen A's HTML string
+   - If Screen B is a Modal, don't include `<nav>` in Screen B's string
 
-### 技术设置
+### Technical Setup
 
-- **Tailwind CSS:** 通过 CDN 引入，配置 extend 使用 design tokens
+- **Tailwind CSS:** Include via CDN, configure extend using design tokens
 - **Icons:** Material Symbols Outlined
-- **Fonts:** Google Fonts（根据 design_token.json 配置）
+- **Fonts:** Google Fonts (configure according to design_token.json)
 - **Data Structure:** `const screens = [{ id: 'home', name: 'Home', html: '...' }, ...]`
 
 ---
 
 ## Best Practices
 
-### 简洁优先
-- 默认生成 < 3 个屏幕
-- 单文件实现，除非明确需要更多
-- 避免不必要的复杂交互
-- 选择经过验证的 UI 模式
+### Simplicity First
+- Default to generating < 3 screens
+- Single file implementation, unless more is explicitly needed
+- Avoid unnecessary complex interactions
+- Choose proven UI patterns
 
-### 复杂度触发条件
-仅在以下情况添加复杂度：
-- 用户明确要求多屏幕复杂交互
-- 需要多个动态状态管理
-- 涉及多种设备适配
+### Complexity Triggers
+Only add complexity in these cases:
+- User explicitly requests multi-screen complex interactions
+- Multiple dynamic state management is needed
+- Multiple device adaptations are involved
 
-### 质量检查
-- 所有屏幕正常渲染
-- 设计令牌正确应用
-- 底部导航条件显示正确
-- 字体、颜色、圆角符合规范
+### Quality Checks
+- All screens render correctly
+- Design tokens are correctly applied
+- Bottom navigation displays conditionally as expected
+- Fonts, colors, border-radius match specifications
 
 ---
 
 ## Quick Reference
 
-### 阶段指示
-- `design.md` - 提案，尚未构建
-- `task.md` - 实施步骤
-- `index.html` - 已构建的原型
+### Stage Indicators
+- `design.md` - Proposal, not yet built
+- `task.md` - Implementation steps
+- `index.html` - Built prototype
 
-### 命令速查
+### Command Quick Reference
 ```
-/uimaker-proposal <folder> <description>  # 创建提案
-/uimaker-apply <folder>                    # 执行任务
+/uimaker-proposal <folder> <description>  # Create proposal
+/uimaker-apply <folder>                    # Execute tasks
 ```
 
-Remember: `design.md` 是愿景，`task.md` 是路径，`index.html` 是成果。
+Remember: `design.md` is the vision, `task.md` is the path, `index.html` is the outcome.

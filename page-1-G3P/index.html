@@ -1,0 +1,410 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Nexus Smart Cash Prototype</title>
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link
+        href="https://fonts.googleapis.com/css2?family=Noto+Sans:wght@400;500;600;700&family=Spline+Sans:wght@300;400;500;600;700&display=swap"
+        rel="stylesheet">
+    <link rel="stylesheet"
+        href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@24,400,0,0" />
+
+    <script src="https://cdn.tailwindcss.com"></script>
+
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        'display': ['"Spline Sans"', 'sans-serif'],
+                        'body': ['"Noto Sans"', 'sans-serif'],
+                    },
+                    colors: {
+                        'tool-sidebar': '#1e293b',
+                        'tool-canvas': '#e2e8f0',
+                        'primary': '#004B87',
+                        'page': '#F2F4F8'
+                    },
+                    borderRadius: {
+                        'base': '4px'
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        body {
+            font-family: 'Noto Sans', sans-serif;
+        }
+
+        /* =========================================
+           Device Frame Styling
+           ========================================= */
+        .device-frame {
+            width: 360px;
+            height: 720px;
+            border-radius: 40px;
+            border: 8px solid #1a1a1a;
+            position: relative;
+            background: white;
+            overflow: hidden;
+            box-shadow:
+                0 0 0 2px #4a4a4a,
+                0 25px 50px -12px rgba(0, 0, 0, 0.4);
+            z-index: 10;
+        }
+
+        .no-scrollbar::-webkit-scrollbar {
+            display: none;
+        }
+
+        .no-scrollbar {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
+
+        #code-modal {
+            transition: opacity 0.2s ease-in-out;
+        }
+
+        .animate-fade-in {
+            animation: fadeIn 0.3s ease-out;
+        }
+
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+                transform: translateY(5px);
+            }
+
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+    </style>
+</head>
+
+<body class="h-screen w-screen flex overflow-hidden bg-tool-canvas text-slate-800">
+
+    <aside class="w-64 bg-tool-sidebar flex flex-col shrink-0 shadow-xl z-20">
+        <div class="p-6 border-b border-slate-700">
+            <h1 class="text-white font-display font-bold text-xl tracking-wide flex items-center gap-2">
+                <span class="material-symbols-outlined text-blue-400">deployed_code</span>
+                Stitch Viewer
+            </h1>
+            <p class="text-slate-400 text-xs mt-1">Nexus Smart Cash v1.0</p>
+        </div>
+
+        <div class="flex-1 overflow-y-auto py-4">
+            <!-- Simulation Controls -->
+            <div class="px-6 mb-6">
+                <h3 class="text-xs font-bold text-slate-500 uppercase tracking-wider mb-3">Simulation State</h3>
+                <label class="flex items-center gap-3 text-sm text-slate-300 cursor-pointer hover:text-white group">
+                    <div class="relative flex items-center">
+                        <input type="checkbox" id="plan-toggle" onchange="togglePlanState(this.checked)"
+                            class="peer h-4 w-4 cursor-pointer appearance-none rounded border border-slate-500 bg-slate-800 checked:border-blue-500 checked:bg-blue-500 transition-all">
+                        <span
+                            class="material-symbols-outlined absolute left-0 top-0 text-white opacity-0 peer-checked:opacity-100 text-[16px] pointer-events-none">check</span>
+                    </div>
+                    <span>Active Smart Plan</span>
+                </label>
+            </div>
+
+            <h3 class="px-6 text-xs font-bold text-slate-500 uppercase tracking-wider mb-2">Screens</h3>
+            <ul id="screen-list" class="space-y-1"></ul>
+        </div>
+
+        <div class="p-4 border-t border-slate-700">
+            <div class="flex items-center gap-3">
+                <div class="w-8 h-8 rounded-full bg-gradient-to-tr from-blue-500 to-cyan-400"></div>
+                <div>
+                    <p class="text-sm text-white font-medium">Engineer Mode</p>
+                    <p class="text-xs text-slate-400">Ready for Copilot</p>
+                </div>
+            </div>
+        </div>
+    </aside>
+
+    <main class="flex-1 flex flex-col relative h-full">
+        <header class="h-16 bg-white border-b flex items-center justify-between px-8 shadow-sm z-10 shrink-0">
+            <div class="flex items-center gap-2">
+                <span class="text-sm text-slate-500">Current View:</span>
+                <span id="current-screen-name" class="font-bold text-slate-800">Select a Screen</span>
+            </div>
+
+            <div class="flex items-center gap-3">
+                <button onclick="toggleCodeModal()"
+                    class="flex items-center gap-2 px-4 py-2 bg-slate-900 text-white rounded-md text-sm font-medium hover:bg-slate-700 transition-colors shadow-sm">
+                    <span class="material-symbols-outlined text-[18px]">code</span>
+                    View Source Code
+                </button>
+            </div>
+        </header>
+
+        <div class="flex-1 overflow-y-auto bg-tool-canvas relative w-full">
+            <div class="min-h-full flex items-center justify-center py-12">
+                <div class="device-frame shrink-0">
+                    <div id="app-screen"
+                        class="w-full h-full overflow-y-auto no-scrollbar bg-white font-body text-slate-900">
+                        <div class="h-full flex flex-col items-center justify-center p-8 text-center text-slate-400">
+                            <span class="material-symbols-outlined text-6xl mb-4">mobile_friendly</span>
+                            <p>Loading...</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <div id="code-modal"
+        class="fixed inset-0 bg-black/80 z-50 hidden flex items-center justify-center backdrop-blur-sm">
+        <div class="bg-white w-[800px] h-[600px] rounded-xl shadow-2xl flex flex-col overflow-hidden">
+            <div class="flex items-center justify-between p-4 border-b bg-gray-50">
+                <h3 class="font-bold text-gray-700 flex items-center gap-2">
+                    <span class="material-symbols-outlined">html</span> Source Code
+                </h3>
+                <div class="flex gap-2">
+                    <button onclick="copyCode()"
+                        class="px-3 py-1.5 text-xs font-bold text-blue-600 bg-blue-50 rounded hover:bg-blue-100 border border-blue-200">Copy
+                        to Clipboard</button>
+                    <button onclick="toggleCodeModal()"
+                        class="px-3 py-1.5 text-xs font-bold text-gray-600 hover:bg-gray-200 rounded">Close</button>
+                </div>
+            </div>
+            <div class="flex-1 overflow-hidden relative">
+                <textarea id="code-output"
+                    class="w-full h-full p-4 font-mono text-xs text-slate-600 bg-slate-50 resize-none outline-none leading-relaxed"
+                    readonly></textarea>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // r State
+        let user = { hasSmartCashPlan: false };
+
+        const getHomeHTML = () => {
+            // Pre-calculate Conditional Content
+            let topContent = '';
+
+            if (user.hasSmartCashPlan) {
+                // Condition B: Active Plan
+                topContent = `
+            <!-- Active Performance Card -->
+            <div class="bg-white rounded-base mx-4 p-6 shadow-sm border border-slate-100 mb-4 animate-fade-in">
+                 <div class="flex items-center justify-between mb-4">
+                    <h2 class="font-display font-semibold text-lg text-slate-800">Smart Cash Performance</h2>
+                    <span class="bg-green-100 text-green-700 text-xs font-bold px-2 py-1 rounded">Active</span>
+                </div>
+                <div class="h-32 bg-slate-50 rounded-base flex items-center justify-center border border-dashed border-slate-300">
+                    <div class="text-center">
+                        <span class="material-symbols-outlined text-slate-300 text-4xl mb-2">monitoring</span>
+                        <p class="text-slate-400 text-xs font-medium">Performance Data<br>(Phase 5 Implementation)</p>
+                    </div>
+                </div>
+            </div>`;
+            } else {
+                // Condition A: No Plan (Opportunity)
+                topContent = `
+            <!-- Cash Opportunities Card -->
+            <div class="bg-white rounded-base mx-4 p-5 shadow-sm border border-slate-100 mb-4 animate-fade-in relative overflow-hidden">
+                <div class="flex items-center gap-2 mb-4">
+                    <h2 class="font-display font-semibold text-lg text-slate-800">Cash Opportunities</h2>
+                    <span class="bg-blue-100 text-primary text-[10px] font-bold px-2 py-0.5 rounded-full uppercase tracking-wide">New</span>
+                </div>
+                
+                <!-- Comparison Chart -->
+                <div class="space-y-4 mb-6">
+                    <!-- Current -->
+                    <div class="flex items-center gap-3">
+                         <span class="text-sm text-slate-500 w-20 font-medium">Current</span>
+                         <div class="flex-1 h-8 bg-slate-100 rounded-sm overflow-hidden relative">
+                            <div class="absolute top-0 left-0 bottom-0 bg-slate-300 rounded-sm" style="width: 61%;"></div>
+                         </div>
+                         <span class="text-sm font-bold text-slate-600 w-12 text-right">2.48%</span>
+                    </div>
+
+                    <!-- SmartCash -->
+                    <div class="flex items-center gap-3">
+                         <span class="text-sm text-slate-800 w-20 font-bold">SmartCash</span>
+                         <div class="flex-1 h-8 bg-slate-100 rounded-sm overflow-hidden relative shadow-inner">
+                            <div class="absolute top-0 left-0 bottom-0 bg-gradient-to-r from-emerald-400 to-emerald-500 rounded-sm" style="width: 100%;"></div>
+                         </div>
+                         <span class="text-sm font-bold text-emerald-600 w-12 text-right">4.05%</span>
+                    </div>
+                </div>
+
+                <button class="w-full bg-primary hover:bg-blue-800 text-white font-medium py-3 rounded-base shadow-sm transition-colors text-sm flex items-center justify-center gap-2">
+                    Create Smart Plan
+                    <span class="material-symbols-outlined text-sm">arrow_forward</span>
+                </button>
+            </div>`;
+            }
+
+            return `
+<div class="relative w-full h-full bg-page overflow-hidden font-body text-slate-900">
+    <!-- Scrollable Content -->
+    <div class="absolute inset-0 overflow-y-auto pb-20">
+        <!-- Header -->
+        <header class="pt-8 pb-4 px-6 bg-white shadow-sm sticky top-0 z-10 transition-shadow">
+            <h1 class="font-display font-semibold text-2xl text-slate-800">Welcome back, Stuart</h1>
+        </header>
+
+        <div class="pt-6 pb-4">
+            ${topContent}
+
+            <!-- Static Placeholders (Pension) -->
+            <div class="bg-white rounded-base mx-4 p-4 shadow-sm border border-slate-100 mb-4 opacity-75 grayscale-[20%]">
+                <div class="flex justify-between items-start mb-2">
+                    <div>
+                        <h3 class="font-display font-medium text-slate-700">FIL UK Pension Plan</h3>
+                        <p class="text-xs text-slate-400">Policy #88392019</p>
+                    </div>
+                    <span class="material-symbols-outlined text-slate-300">work</span>
+                </div>
+                <div class="mt-4">
+                    <span class="text-xl font-display font-bold text-slate-800">£142,890.00</span>
+                    <span class="text-xs text-green-600 font-medium ml-2">+4.2%</span>
+                </div>
+            </div>
+
+             <!-- Static Placeholders (ISA) -->
+            <div class="bg-white rounded-base mx-4 p-4 shadow-sm border border-slate-100 mb-4 opacity-75 grayscale-[20%]">
+                <div class="flex justify-between items-start mb-2">
+                     <div>
+                        <h3 class="font-display font-medium text-slate-700">Stocks & Shares ISA</h3>
+                        <p class="text-xs text-slate-400">Fidelity Index Fund</p>
+                    </div>
+                    <span class="material-symbols-outlined text-slate-300">trending_up</span>
+                </div>
+                <div class="mt-4">
+                    <span class="text-xl font-display font-bold text-slate-800">£24,500.00</span>
+                    <span class="text-xs text-green-600 font-medium ml-2">+1.2%</span>
+                </div>
+            </div>
+            
+            <div class="h-8"></div> <!-- Bottom Spacer -->
+        </div>
+    </div>
+
+    <!-- Bottom Navigation -->
+    <nav class="absolute bottom-0 left-0 right-0 h-16 bg-white border-t border-slate-200 flex justify-around items-center z-20">
+        <button class="flex flex-col items-center gap-1 text-primary">
+            <span class="material-symbols-outlined">grid_view</span>
+            <span class="text-[10px] font-medium">Home</span>
+        </button>
+         <button class="flex flex-col items-center gap-1 text-slate-400 hover:text-slate-600">
+            <span class="material-symbols-outlined">pie_chart</span>
+            <span class="text-[10px] font-medium">Portfolio</span>
+        </button>
+         <button class="flex flex-col items-center gap-1 text-slate-400 hover:text-slate-600">
+            <span class="material-symbols-outlined">swap_horiz</span>
+            <span class="text-[10px] font-medium">Transact</span>
+        </button>
+         <button class="flex flex-col items-center gap-1 text-slate-400 hover:text-slate-600">
+             <span class="material-symbols-outlined">person</span>
+            <span class="text-[10px] font-medium">Profile</span>
+        </button>
+    </nav>
+</div>`;
+        };
+
+        let screens = [];
+
+        function updateScreens() {
+            screens = [
+                { id: 'home', name: 'Home Dashboard', html: getHomeHTML() }
+            ];
+            init();
+            loadScreen(activeIndex);
+        }
+
+        let activeIndex = 0;
+
+        function init() {
+            const listEl = document.getElementById('screen-list');
+            listEl.innerHTML = '';
+
+            if (screens.length === 0) return;
+
+            screens.forEach((screen, index) => {
+                const li = document.createElement('li');
+                li.innerHTML = `
+                    <button onclick="loadScreen(${index})" class="w-full text-left px-6 py-3 text-sm text-slate-300 hover:bg-slate-800 hover:text-white transition-colors flex items-center gap-3 ${index === activeIndex ? 'bg-slate-800 text-white border-r-4 border-blue-500' : ''}">
+                        <span class="material-symbols-outlined text-[16px]">${getIconForName(screen.name)}</span>
+                ${screen.name}
+                    </button>
+                `;
+                listEl.appendChild(li);
+            });
+        }
+
+        function loadScreen(index) {
+            activeIndex = index;
+            const screen = screens[index];
+            if (!screen) return;
+            document.getElementById('app-screen').innerHTML = screen.html;
+            document.getElementById('current-screen-name').textContent = screen.name;
+            init();
+        }
+
+        function togglePlanState(isChecked) {
+            user.hasSmartCashPlan = isChecked;
+            updateScreens();
+        }
+
+        function getIconForName(name) {
+            const n = name.toLowerCase();
+            if (n.includes('home') || n.includes('dashboard')) return 'grid_view';
+            if (n.includes('transfer') || n.includes('pay')) return 'swap_horiz';
+            return 'smartphone';
+        }
+
+        function toggleCodeModal() {
+            const modal = document.getElementById('code-modal');
+            const isHidden = modal.classList.contains('hidden');
+            if (isHidden) {
+                if (screens[activeIndex]) {
+                    document.getElementById('code-output').value = formatHTML(screens[activeIndex].html);
+                }
+                modal.classList.remove('hidden');
+            } else {
+                modal.classList.add('hidden');
+            }
+        }
+
+        function copyCode() {
+            const copyText = document.getElementById("code-output");
+            copyText.select();
+            navigator.clipboard.writeText(copyText.value);
+            alert("HTML code copied to clipboard!");
+        }
+
+        function formatHTML(html) {
+            let tab = '  ';
+            let result = '';
+            let indent = '';
+            html.split(/>\s*</).forEach(function (element) {
+                if (element.match(/^\/\w/)) {
+                    indent = indent.substring(tab.length);
+                }
+                result += indent + '<' + element + '>\\r\\n';
+                if (element.match(/^<?\w[^>]*[^\/]$/) && !element.startsWith("input") && !element.startsWith("img") && !element.startsWith("br")) {
+                    indent += tab;
+                }
+            });
+            return result.substring(1, result.length - 3);
+        }
+
+        window.onload = updateScreens;
+    </script>
+</body>
+
+</html>

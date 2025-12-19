@@ -57,6 +57,55 @@ Generate distinct mobile screens for the user's business request using the defin
     2.  Scrollable area: `class="absolute inset-0 overflow-y-auto"` with `pb-16` (or appropriate padding for nav height)
     3.  Sticky elements (nav, headers): `class="absolute"` with appropriate positioning (`bottom-0`, `top-0`)
 
+## 1.2 Flexbox Percentage Height Pitfall (CRITICAL)
+**WARNING: Percentage heights in Flexbox children behave unexpectedly.**
+-   When using `flex-col` (or `flex-direction: column`), a child element's `height: X%` is calculated relative to the **flex container's remaining space**, NOT the container's total height.
+-   **The Problem:** If sibling elements (text, labels, other components) exist in the same flex container, they consume space first, reducing the percentage calculation base for subsequent elements.
+    -   *Example:* A bar chart with `height: 80%` inside a flex container that also contains a header will only be 80% of the space *after* the header takes its share.
+-   **Correct Pattern:** Isolate percentage-based elements in their own dedicated, fixed-height wrapper container.
+    ```html
+    <!-- WRONG: Siblings interfere with percentage calculation -->
+    <div class="flex flex-col h-32">
+        <div class="text-sm">Label</div>
+        <div class="h-[80%] bg-blue-500"></div> <!-- This won't be 80% of 128px -->
+    </div>
+
+    <!-- CORRECT: Dedicated wrapper with fixed height -->
+    <div class="flex flex-col">
+        <div class="text-sm">Label</div>
+        <div class="h-32"> <!-- Fixed height wrapper -->
+            <div class="h-[80%] bg-blue-500"></div> <!-- Now 80% of 128px -->
+        </div>
+    </div>
+    ```
+-   **Key Principle:** For precise percentage-based sizing (especially in charts, progress bars, or visual comparisons), ensure the element is the **only child** in a container with an explicit height.
+
+## 1.3 Bar Chart Orientation (Best Practice)
+**PREFERENCE: Use horizontal bars by default.**
+-   **Horizontal bars** (using `width: X%`) are more reliable and avoid the flexbox percentage height pitfalls described above.
+-   **Vertical bars** (using `height: X%`) require careful container setup and are prone to calculation issues in flex layouts.
+-   **Default Pattern:** Unless the user explicitly requests vertical bars, always implement comparison charts with horizontal orientation.
+    ```html
+    <!-- PREFERRED: Horizontal bars with width percentages -->
+    <div class="space-y-2">
+        <div class="flex items-center gap-2">
+            <span class="text-sm w-20">Current</span>
+            <div class="flex-1 h-8 bg-gray-200 rounded">
+                <div class="h-full bg-blue-500 rounded" style="width: 61%;"></div>
+            </div>
+            <span class="text-sm">2.48%</span>
+        </div>
+        <div class="flex items-center gap-2">
+            <span class="text-sm w-20">SmartCash</span>
+            <div class="flex-1 h-8 bg-gray-200 rounded">
+                <div class="h-full bg-green-500 rounded" style="width: 100%;"></div>
+            </div>
+            <span class="text-sm">4.05%</span>
+        </div>
+    </div>
+    ```
+-   **When to use vertical bars:** Only when the user explicitly requests a vertical bar chart or when the design specifically requires it (e.g., time-series data, traditional column charts).
+
 # 2. Technical Setup & Design Tokens (Source of Truth)
 **CRITICAL:** Read and apply values from `design_token.json`. Do not guess styles.
 
