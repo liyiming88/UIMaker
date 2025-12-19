@@ -5,11 +5,23 @@
             "type": "color",
             "description": "Main brand color. Used for primary actions, active states, and key highlights."
         },
+        "brand-header-bg": {
+            "value": "#002B4D",
+            "type": "color",
+            "description": "Deep brand-colored header background for Home/Dashboard screens. Per Layout Protocol §1."
+        },
         "background": {
             "page": {
                 "value": "#F2F4F8",
                 "type": "color",
                 "description": "Global page background color. Provides a neutral foundation."
+            }
+        },
+        "border": {
+            "card": {
+                "value": "rgba(0, 0, 0, 0.08)",
+                "type": "color",
+                "description": "Subtle border color for cards to maintain institutional 'solid and secure' look. Per Layout Protocol §4."
             }
         }
     },
@@ -42,11 +54,35 @@
             }
         }
     },
+    "typography": {
+        "hero-amount": {
+            "fontFamily": "'Spline Sans', sans-serif",
+            "fontSize": "32px",
+            "fontWeight": 600,
+            "lineHeight": 1.2,
+            "type": "typography",
+            "description": "Primary financial metric style (e.g., Total Portfolio Value). Must be the largest visual element in header. Per Layout Protocol §2."
+        }
+    },
     "borderRadius": {
         "base": {
             "value": "4px",
             "type": "dimension",
             "description": "Standard border radius for cards, buttons, and inputs. Represents an Institutional/Minimal aesthetic."
+        }
+    },
+    "shadow": {
+        "card": {
+            "value": "0 1px 3px rgba(0, 0, 0, 0.04)",
+            "type": "boxShadow",
+            "description": "Extremely soft shadow for cards. Combined with subtle border for institutional 'solid and secure' look. Per Layout Protocol §4."
+        }
+    },
+    "border": {
+        "card": {
+            "value": "1px solid rgba(0, 0, 0, 0.08)",
+            "type": "border",
+            "description": "Subtle 1px border for cards to maintain professional credibility. Per Layout Protocol §4."
         }
     }
 }

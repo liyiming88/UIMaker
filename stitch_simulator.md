@@ -106,6 +106,19 @@ Generate distinct mobile screens for the user's business request using the defin
     ```
 -   **When to use vertical bars:** Only when the user explicitly requests a vertical bar chart or when the design specifically requires it (e.g., time-series data, traditional column charts).
 
+## 1.4 Bar Growth Animation (barGrow)
+**PATTERN: Animate bars from 0 to their final value on load.**
+-   **Purpose:** Creates a smooth, engaging visual effect when charts first appear.
+-   **Implementation:** Use CSS `@keyframes` to animate the bar's dimension (width for horizontal, height for vertical) from `0%` to its final percentage.
+    ```css
+    @keyframes barGrow {
+        from { width: 0%; }
+        to { width: var(--final-width); }
+    }
+    .bar { animation: barGrow 0.8s ease-out forwards; }
+    ```
+-   **Usage:** Apply `animation: barGrow [duration] ease-out forwards;` to bar elements. Set the final dimension via inline style or CSS variable.
+
 # 2. Technical Setup & Design Tokens (Source of Truth)
 **CRITICAL:** Read and apply values from `design_token.json`. Do not guess styles.
 
